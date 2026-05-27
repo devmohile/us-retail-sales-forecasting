@@ -182,3 +182,84 @@ vs in-store). A category-level disaggregated model would handle this better.
 ---
 
 ## Repository Structure
+us_retail_forecast/
+├── notebooks/
+│   └── timeseries.ipynb          -- full end-to-end pipeline
+├── plots/
+│   ├── eda_overview.png
+│   ├── decomposition.png
+│   ├── acf_pacf.png
+│   ├── forecast_comparison.png
+│   └── residual_diagnostics.png
+├── data/
+│   └── fred_data.csv             -- cached FRED data (git-tracked, public domain)
+└── README.md
+
+
+---
+
+## Environment Setup
+
+```bash
+pip install pandas numpy matplotlib statsmodels pmdarima \
+    prophet pandas-datareader scikit-learn
+```
+
+Tested on Python 3.10, statsmodels 0.14.x, pmdarima 2.x, prophet 1.x.
+Full pipeline runtime: under 10 minutes on any laptop.
+
+---
+
+## Reproducing the Results
+
+```python
+import pandas_datareader.data as web
+import pandas as pd
+
+start = "1992-01-01"
+retail    = web.DataReader("RSXFS",    "fred", start)
+recession = web.DataReader("USREC",    "fred", start)
+sentiment = web.DataReader("UMCSENT",  "fred", start)
+cpi       = web.DataReader("CPIAUCSL", "fred", start)
+
+df = pd.concat([retail, recession, sentiment, cpi], axis=1)
+df.columns = ["retail_sales", "recession", "sentiment", "cpi"]
+df = df.resample("MS").last().dropna()
+df["covid_shock"] = ((df.index >= "2020-03-01") &
+                     (df.index <= "2020-06-01")).astype(int)
+```
+
+All subsequent steps are in `notebooks/timeseries.ipynb`.
+
+---
+
+## Key Libraries
+
+| Library | Purpose |
+|---|---|
+| pandas_datareader | FRED API data pull |
+| statsmodels | ETS model, ADF test, seasonal decomposition, Ljung-Box |
+| pmdarima | auto_arima for SARIMA order selection |
+| prophet | Facebook Prophet forecasting |
+| scikit-learn | MAE, RMSE evaluation metrics |
+| matplotlib | All visualizations |
+
+---
+
+## Citation
+
+U.S. Census Bureau, Advance Retail Sales: Retail Trade [RSXFS],
+retrieved from FRED, Federal Reserve Bank of St. Louis;
+https://fred.stlouisfed.org/series/RSXFS
+
+University of Michigan, University of Michigan: Consumer Sentiment [UMCSENT],
+retrieved from FRED, Federal Reserve Bank of St. Louis;
+https://fred.stlouisfed.org/series/UMCSENT
+
+---
+
+## Author
+
+Deveshree Mohile
+M.S. Data Science, Arizona State University (GPA 3.5, May 2026)
+github.com/devmohile
